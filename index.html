@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BarleyBean Hospital Cafe — Revenue Model</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f4f0;
+      color: #1a1a18;
+      padding: 2rem 1rem;
+      line-height: 1.6;
+    }
+    .page { max-width: 780px; margin: 0 auto; }
+    header { margin-bottom: 2rem; }
+    header h1 { font-size: 22px; font-weight: 500; color: #1a1a18; margin-bottom: 4px; }
+    header p { font-size: 14px; color: #666; }
+
+    .scenario-tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+    .tab-btn {
+      padding: 6px 18px; font-size: 13px; border-radius: 8px;
+      border: 0.5px solid #ccc; background: transparent;
+      cursor: pointer; color: #666; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: #eee; }
+    .tab-btn.active { background: #dbeafe; color: #1e40af; border-color: transparent; }
+
+    .card {
+      background: #fff; border-radius: 12px;
+      border: 0.5px solid #e0dfd8; padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+    }
+    h3 { font-size: 16px; font-weight: 500; margin-bottom: 1rem; color: #1a1a18; }
+
+    .slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .slider-row label { font-size: 14px; color: #666; min-width: 200px; }
+    .slider-row input[type=range] {
+      flex: 1; height: 4px; accent-color: #3b82f6; cursor: pointer;
+    }
+    .slider-val { font-size: 14px; font-weight: 500; min-width: 70px; text-align: right; color: #1a1a18; }
+
+    .tip-note {
+      font-size: 12px; color: #888; background: #f5f4f0;
+      border-radius: 8px; padding: 8px 12px; margin: 4px 0 10px;
+    }
+    .effective-row {
+      display: flex; justify-content: space-between; padding: 6px 0;
+      border-bottom: 0.5px solid #e0dfd8; font-size: 14px; margin-bottom: 10px;
+    }
+    .effective-row .lbl { color: #888; }
+    .effective-row .val { font-weight: 500; }
+
+    .divider { border: none; border-top: 0.5px solid #e0dfd8; margin: 12px 0; }
+
+    .owner-highlight {
+      background: #dcfce7; border-radius: 8px; padding: 10px 14px;
+      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .owner-highlight span { font-size: 13px; color: #166534; font-weight: 500; }
+
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px; margin: 1.5rem 0;
+    }
+    .metric-card { background: #f5f4f0; border-radius: 8px; padding: 14px 12px; }
+    .metric-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+    .metric-value { font-size: 22px; font-weight: 500; color: #1a1a18; }
+    .metric-value.positive { color: #166534; }
+    .metric-value.negative { color: #991b1b; }
+
+    .cost-row {
+      display: flex; justify-content: space-between;
+      padding: 6px 0; border-bottom: 0.5px solid #e0dfd8; font-size: 14px;
+    }
+    .cost-row:last-child { border-bottom: none; }
+    .cost-label { color: #666; }
+    .cost-val { font-weight: 500; color: #1a1a18; }
+    .cost-pct { color: #aaa; font-weight: 400; font-size: 12px; }
+
+    .breakeven-bar-wrap { margin: 1rem 0; }
+    .bar-track { height: 10px; background: #e0dfd8; border-radius: 8px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 8px; transition: width 0.3s; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 4px; }
+
+    .note { font-size: 12px; color: #888; margin-top: 1rem; line-height: 1.6; }
+    .payback-note { font-size: 13px; color: #666; margin-top: 0.5rem; }
+
+    @media (max-width: 600px) {
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .slider-row label { min-width: 140px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>BarleyBean Hospital Cafe — Revenue Model</h1>
+    <p>St. David's South Austin · Forecast tool · Adjust sliders to model your assumptions</p>
+  </header>
+
+  <div class="scenario-tabs">
+    <button class="tab-btn active" onclick="setScenario('conservative', event)">Conservative</button>
+    <button class="tab-btn" onclick="setScenario('base', event)">Base case</button>
+    <button class="tab-btn" onclick="setScenario('optimistic', event)">Optimistic</button>
+  </div>
+
+  <div class="card">
+    <h3>Revenue inputs</h3>
+    <div class="slider-row">
+      <label>Daily transactions</label>
+      <input type="range" id="txns" min="50" max="350" step="5" value="130" oninput="update()">
+      <span class="slider-val" id="txns-out">130</span>
+    </div>
+    <div class="slider-row">
+      <label>Avg ticket ($)</label>
+      <input type="range" id="ticket" min="6" max="13" step="0.5" value="7.5" oninput="update()">
+      <span class="slider-val" id="ticket-out">$7.50</span>
+    </div>
+    <div class="slider-row">
+      <label>Operating days/year</label>
+      <input type="range" id="days" min="250" max="365" step="5" value="360" oninput="update()">
+      <span class="slider-val" id="days-out">360</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Cost inputs</h3>
+    <div class="slider-row">
+      <label>Staff count (FTE equiv)</label>
+      <input type="range" id="staff" min="1" max="5" step="0.5" value="2.5" oninput="update()">
+      <span class="slider-val" id="staff-out">2.5</span>
+    </div>
+    <div class="slider-row">
+      <label>Base hourly wage ($)</label>
+      <input type="range" id="wage" min="8" max="22" step="0.5" value="10" oninput="update()">
+      <span class="slider-val" id="wage-out">$10.00</span>
+    </div>
+    <div class="slider-row">
+      <label>Est. tips per staff/day ($)</label>
+      <input type="range" id="tips" min="0" max="60" step="5" value="20" oninput="update()">
+      <span class="slider-val" id="tips-out">$20</span>
+    </div>
+    <div class="tip-note">Tips go directly to staff — not a business cost, but shown so you understand total staff compensation.</div>
+    <div class="effective-row">
+      <span class="lbl">Effective hourly (wage + tips)</span>
+      <span class="val" id="effective-wage">—</span>
+    </div>
+    <div class="slider-row">
+      <label>COGS % of revenue</label>
+      <input type="range" id="cogs" min="25" max="45" step="1" value="32" oninput="update()">
+      <span class="slider-val" id="cogs-out">32%</span>
+    </div>
+    <div class="slider-row">
+      <label>Licensing fee (% revenue)</label>
+      <input type="range" id="license" min="0" max="8" step="0.5" value="3" oninput="update()">
+      <span class="slider-val" id="license-out">3%</span>
+    </div>
+    <div class="slider-row">
+      <label>St. David's share (% revenue)</label>
+      <input type="range" id="hospital" min="0" max="12" step="0.5" value="5" oninput="update()">
+      <span class="slider-val" id="hospital-out">5%</span>
+    </div>
+    <div class="slider-row">
+      <label>Misc monthly expenses ($)</label>
+      <input type="range" id="misc" min="500" max="3000" step="100" value="1200" oninput="update()">
+      <span class="slider-val" id="misc-out">$1,200</span>
+    </div>
+    <div class="slider-row">
+      <label>Startup investment ($)</label>
+      <input type="range" id="startup" min="20000" max="80000" step="1000" value="45000" oninput="update()">
+      <span class="slider-val" id="startup-out">$45,000</span>
+    </div>
+    <hr class="divider">
+    <div class="owner-highlight">
+      <span>Owner pay (you)</span>
+      <span id="owner-pay-display">$4,000/mo &nbsp;|&nbsp; $48,000/yr</span>
+    </div>
+    <div class="slider-row">
+      <label>Your monthly pay ($)</label>
+      <input type="range" id="ownerpay" min="0" max="8000" step="250" value="4000" oninput="update()">
+      <span class="slider-val" id="ownerpay-out">$4,000</span>
+    </div>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Annual revenue</div>
+      <div class="metric-value" id="m-rev">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Annual costs</div>
+      <div class="metric-value" id="m-cost">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Net profit/year</div>
+      <div class="metric-value" id="m-profit">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Profit margin</div>
+      <div class="metric-value" id="m-margin">—</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Annual cost breakdown</h3>
+    <div id="cost-breakdown"></div>
+  </div>
+
+  <div class="card">
+    <h3>Breakeven & payback</h3>
+    <div id="breakeven-section"></div>
+  </div>
+
+  <p class="note">Labor includes a 1.2x multiplier for payroll taxes & benefits on base wage only. Tips flow directly to staff and are not a business expense. Texas minimum wage is $7.25/hr — tipped minimum is $2.13/hr, but a hospital cafe warrants a higher base to attract reliable staff.</p>
+
+</div>
+
+<script>
+  const scenarios = {
+    conservative: { txns: 80,  ticket: 6.5, days: 350, staff: 2.5, wage: 9,  tips: 15, cogs: 35, license: 3, hospital: 6, misc: 1400, startup: 50000, ownerpay: 2000 },
+    base:         { txns: 130, ticket: 7.5, days: 360, staff: 2.5, wage: 10, tips: 20, cogs: 32, license: 3, hospital: 5, misc: 1200, startup: 45000, ownerpay: 4000 },
+    optimistic:   { txns: 200, ticket: 9,   days: 365, staff: 3,   wage: 12, tips: 30, cogs: 30, license: 3, hospital: 4, misc: 1200, startup: 40000, ownerpay: 6000 }
+  };
+
+  function setScenario(s, e) {
+    const sc = scenarios[s];
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    Object.entries(sc).forEach(([k, v]) => { const el = document.getElementById(k); if (el) el.value = v; });
+    update();
+  }
+
+  function fmt(n) { return '$' + Math.round(n).toLocaleString(); }
+
+  function update() {
+    const txns     = +document.getElementById('txns').value;
+    const ticket   = +document.getElementById('ticket').value;
+    const days     = +document.getElementById('days').value;
+    const staff    = +document.getElementById('staff').value;
+    const wage     = +document.getElementById('wage').value;
+    const tips     = +document.getElementById('tips').value;
+    const cogsP    = +document.getElementById('cogs').value / 100;
+    const licP     = +document.getElementById('license').value / 100;
+    const hospP    = +document.getElementById('hospital').value / 100;
+    const misc     = +document.getElementById('misc').value;
+    const startup  = +document.getElementById('startup').value;
+    const ownerpay = +document.getElementById('ownerpay').value;
+
+    document.getElementById('txns-out').textContent = txns;
+    document.getElementById('ticket-out').textContent = '$' + ticket.toFixed(2);
+    document.getElementById('days-out').textContent = days;
+    document.getElementById('staff-out').textContent = staff;
+    document.getElementById('wage-out').textContent = '$' + wage.toFixed(2);
+    document.getElementById('tips-out').textContent = '$' + tips;
+    document.getElementById('cogs-out').textContent = Math.round(+document.getElementById('cogs').value) + '%';
+    document.getElementById('license-out').textContent = (+document.getElementById('license').value).toFixed(1) + '%';
+    document.getElementById('hospital-out').textContent = (+document.getElementById('hospital').value).toFixed(1) + '%';
+    document.getElementById('misc-out').textContent = fmt(misc);
+    document.getElementById('startup-out').textContent = fmt(startup);
+    document.getElementById('ownerpay-out').textContent = fmt(ownerpay);
+    document.getElementById('owner-pay-display').textContent = fmt(ownerpay) + '/mo\u00a0\u00a0|\u00a0\u00a0' + fmt(ownerpay * 12) + '/yr';
+
+    const effectiveHourly = wage + (tips / 14);
+    document.getElementById('effective-wage').textContent = '$' + effectiveHourly.toFixed(2) + '/hr total comp';
+
+    const annualRev   = txns * ticket * days;
+    const laborAnnual = staff * wage * 14 * 365 * 1.2;
+    const cogsAnnual  = annualRev * cogsP;
+    const licAnnual   = annualRev * licP;
+    const hospAnnual  = annualRev * hospP;
+    const miscAnnual  = misc * 12;
+    const ownerAnnual = ownerpay * 12;
+    const totalCost   = laborAnnual + cogsAnnual + licAnnual + hospAnnual + miscAnnual + ownerAnnual;
+    const profit      = annualRev - totalCost;
+    const margin      = annualRev > 0 ? (profit / annualRev) * 100 : 0;
+
+    document.getElementById('m-rev').textContent = fmt(annualRev);
+    document.getElementById('m-cost').textContent = fmt(totalCost);
+    const profEl = document.getElementById('m-profit');
+    profEl.textContent = fmt(profit);
+    profEl.className = 'metric-value ' + (profit >= 0 ? 'positive' : 'negative');
+    const margEl = document.getElementById('m-margin');
+    margEl.textContent = Math.round(margin) + '%';
+    margEl.className = 'metric-value ' + (margin >= 0 ? 'positive' : 'negative');
+
+    const items = [
+      ['Labor — staff base wage (incl. taxes & benefits)', laborAnnual],
+      ['Owner pay (you)', ownerAnnual],
+      ['Cost of goods (COGS)', cogsAnnual],
+      ['BarleyBean licensing fee', licAnnual],
+      ["St. David's revenue share", hospAnnual],
+      ['Misc / supplies / POS / marketing', miscAnnual],
+    ];
+    document.getElementById('cost-breakdown').innerHTML = items.map(([l, v]) => {
+      const pct = annualRev > 0 ? Math.round((v / annualRev) * 100) : 0;
+      return `<div class="cost-row"><span class="cost-label">${l}</span><span class="cost-val">${fmt(v)} <span class="cost-pct">(${pct}%)</span></span></div>`;
+    }).join('');
+
+    const dailyRevNeeded  = totalCost / days;
+    const dailyTxnsNeeded = Math.ceil(dailyRevNeeded / ticket);
+    const paybackMonths   = profit > 0 ? (startup / (profit / 12)).toFixed(1) : null;
+    const barPct          = Math.min(100, Math.round((txns / dailyTxnsNeeded) * 100));
+    const barColor        = barPct >= 100 ? '#166534' : barPct >= 75 ? '#92400e' : '#991b1b';
+
+    document.getElementById('breakeven-section').innerHTML = `
+      <div class="cost-row"><span class="cost-label">Daily revenue needed to break even</span><span class="cost-val">${fmt(dailyRevNeeded)}</span></div>
+      <div class="cost-row"><span class="cost-label">Daily transactions needed</span><span class="cost-val">${dailyTxnsNeeded} transactions/day</span></div>
+      <div class="breakeven-bar-wrap">
+        <div style="font-size:13px;color:#888;margin-bottom:6px;">Your volume vs. breakeven</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${barPct}%;background:${barColor};"></div></div>
+        <div class="bar-label"><span>0</span><span>${barPct}% of breakeven</span><span>${dailyTxnsNeeded} txns needed</span></div>
+      </div>
+      <div class="cost-row" style="margin-top:8px;"><span class="cost-label">Startup investment payback</span><span class="cost-val">${paybackMonths ? paybackMonths + ' months' : 'Not profitable at this volume'}</span></div>
+    `;
+  }
+
+  update();
+</script>
+</body>
+</html>
